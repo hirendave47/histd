@@ -375,6 +375,43 @@ fn build_command_event(p: PendingEvent, hostname: &str) -> Option<CommandEvent> 
         .clone()
         .unwrap_or_else(|| format!("audit-ses-{}", pid.unwrap_or(0)));
 
+    // ---- source-IP recovery for non-interactive ssh (no pty, no shell hook) ----
+    let env_parent = ppid.map(crate::nss::read_environ).unwrap_or_default();
+    let env_self = pid.map(crate::nss::read_environ).unwrap_or_default();
+    let envget = |k: &str| -> Option<String> {
+        crate::nss::environ_get(&env_parent, k)
+            .map(|s| s.to_string())
+            .or_else(|| crate::nss::environ_get(&env_self, k).map(|s| s.to_string()))
+            .filter(|s| !s.is_empty())
+    };
+    let ssh_connection = envget("SSH_CONNECTION");
+    let ssh_client_env = envget("SSH_CLIENT");
+    let ssh_tty = envget("SSH_TTY");
+    let sudo_user = envget("SUDO_USER");
+
+    let mut source_ip: Option<String> = None;
+    let mut source_port: Option<u16> = None;
+    let mut login_ip: Option<String> = None;
+    if let Some(sc) = &ssh_connection {
+        if let Some((cip, cport, _sip, _sport)) = crate::nss::parse_ssh_connection(sc) {
+            source_ip = Some(cip.clone());
+            source_port = cport;
+            login_ip = Some(cip);
+        }
+    }
+    if source_ip.is_none() {
+        if let Some(sc) = &ssh_client_env {
+            if let Some((cip, cport)) = crate::nss::parse_ssh_client(sc) {
+                source_ip = Some(cip.clone());
+                source_port = cport;
+                if login_ip.is_none() {
+                    login_ip = Some(cip);
+                }
+            }
+        }
+    }
+    let remote = ssh_connection.is_some() || ssh_client_env.is_some() || source_ip.is_some();
+
     Some(CommandEvent {
         v: SCHEMA_VERSION,
         event_id: format!("auditd:{}:{}", syscall.serial, ts_ns),
@@ -392,7 +429,7 @@ fn build_command_event(p: PendingEvent, hostname: &str) -> Option<CommandEvent> 
         effective_gid: egid,
         effective_username,
         real_username: None,
-        sudo_user: None,
+        sudo_user,
         sudo_uid: None,
         sudo_gid: None,
         original_user: None,
@@ -409,14 +446,14 @@ fn build_command_event(p: PendingEvent, hostname: &str) -> Option<CommandEvent> 
         command,
         command_seq: None,
         exit_code: None,
-        source_ip: None,
-        source_port: None,
+        source_ip,
+        source_port,
         source_hostname: None,
-        login_ip: None,
-        ssh_connection: None,
-        ssh_tty: None,
+        login_ip,
+        ssh_connection,
+        ssh_tty,
         ssh_original_command: None,
-        remote: false,
+        remote,
         term: None,
         term_program: None,
         tmux: None,

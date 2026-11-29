@@ -142,6 +142,36 @@ pub fn parse_ssh_client(s: &str) -> Option<(String, Option<u16>)> {
     ))
 }
 
+
+/// Read `/proc/<pid>/environ` (NUL-separated `KEY=VAL`). Best-effort; needs root.
+/// Used to recover `SSH_CONNECTION`/`SSH_CLIENT`/`SUDO_*` for kernel-auditd
+/// events (non-interactive `ssh host 'cmd'`, no-pty, `bash -c`, …) where no
+/// shell hook ran and no wtmp login was written.
+pub fn read_environ(pid: u32) -> Vec<(String, String)> {
+    let path = format!("/proc/{pid}/environ");
+    let bytes = match std::fs::read(&path) {
+        Ok(b) => b,
+        Err(_) => return Vec::new(),
+    };
+    let mut out = Vec::new();
+    for part in bytes.split(|&c| c == 0) {
+        if part.is_empty() {
+            continue;
+        }
+        if let Some(eq) = part.iter().position(|&c| c == b'=') {
+            let k = String::from_utf8_lossy(&part[..eq]).into_owned();
+            let v = String::from_utf8_lossy(&part[eq + 1..]).into_owned();
+            out.push((k, v));
+        }
+    }
+    out
+}
+
+/// `get` a key from an environ list.
+pub fn environ_get<'a>(env: &'a [(String, String)], key: &str) -> Option<&'a str> {
+    env.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
+}
+
 /// Best-effort: does `s` look like an IPv4 or IPv6 address (no hostname)?
 pub fn looks_like_ip(s: &str) -> bool {
     s.parse::<std::net::IpAddr>().is_ok()
