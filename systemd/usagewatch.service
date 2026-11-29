@@ -1,0 +1,50 @@
+[Unit]
+Description=usagewatch - full Linux usage auditing (logins + shell commands)
+Documentation=file:/usr/share/doc/usagewatch/README.md
+After=local-fs.target systemd-journald.service auditd.service
+Wants=auditd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/usagewatch daemon
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=1
+StartLimitIntervalSec=0
+
+# run as root (read /var/log/wtmp,/btmp, /var/log/audit; serve socket); hardened.
+User=root
+Group=usagewatch
+UMask=0077
+
+# state
+StateDirectory=usagewatch
+LogsDirectory=usagewatch
+RuntimeDirectory=usagewatch
+RuntimeDirectoryMode=0755
+ConfigurationDirectory=usagewatch
+
+# hardening (RHEL9 + Ubuntu24 systemd)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/var/lib/usagewatch /var/log/usagewatch /run/usagewatch
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_CHOWN
+AmbientCapabilities=
+# We must NOT lose ability to read other users' files; keep CAP_DAC_READ_SEARCH.
+ProtectProc=default
+# allow reading audit log + wtmp/btmp; keep our own log writable
+ReadOnlyPaths=/var/log/audit
+
+[Install]
+WantedBy=multi-user.target

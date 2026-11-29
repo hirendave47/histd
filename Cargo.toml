@@ -1,0 +1,35 @@
+[package]
+name = "usagewatch"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+description = "Linux x86_64 service that records every user login and every shell command (with timestamps, user, source IP, etc.) into durable, queryable storage."
+license = "MIT OR Apache-2.0"
+repository = ""
+keywords = ["audit", "shell-history", "login-monitor", "systemd", "linux"]
+categories = ["command-line-utilities", "os"]
+
+[[bin]]
+name = "usagewatch"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+clap = { version = "4", features = ["derive", "env"] }
+libc = "0.2"
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# nothing extra; we use libc + std::os::unix directly
+
+[dev-dependencies]
+tempfile = "3"
