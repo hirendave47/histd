@@ -105,6 +105,60 @@ histd stats
 histd query commands ... > out.json
 ```
 
+### Table output (like `ls -l`)
+
+Render any `histd query commands|logins|sessions` result as an **`ls -l`-style
+aligned table**: a header row + dashed separator, columns padded to width,
+numeric columns **right-aligned**, and `command`/name in the **last** column.
+
+**Params** (all optional; combine freely with the normal filters like
+`--user`, `--since`, `--source-ip`, `--origin`, `--limit`, …):
+
+| param | effect |
+|-------|--------|
+| `--format table` | output format `table`. `--format` = `json` (default) \| `jsonl` \| `table` |
+| `--table` | **shorthand** for `--format table`. aliases: `--ls`, `--table-format` |
+| `--columns a,b,c` | comma-separated columns (any stored field); default = kind-appropriate set below |
+
+```bash
+# command history as a table
+histd query commands --format table
+histd query commands --table                                 # shorthand
+histd query commands --table --user alice --since 24h        # combine with filters
+histd query commands --table --command-like 'rm -rf'
+histd query commands --table --source-ip 203.0.113.7
+histd query commands --table --origin auditd                 # kernel-verified only
+
+# custom columns
+histd query commands --table --columns user,tty,source_ip,command,exit_code
+histd query commands --format table --columns timestamp_iso8601_utc,user,command,exit_code
+
+# logins + sessions tables
+histd query logins   --format table
+histd query logins   --table --kind failed_login --since 7d
+histd query sessions --format table --user alice
+```
+
+**Default columns**
+
+- `commands`: `TIMESTAMP USER TTY SRC_IP CWD EXIT ORIGIN SHELL COMMAND`
+- `logins`: `TIMESTAMP KIND USER TTY SRC_IP METHOD DURATION ORIGIN`
+- `sessions`: `LOGIN LOGOUT USER TTY SRC_IP DURATION METHOD`
+  (unix-ns timestamps rendered as ISO-8601 UTC)
+
+**`--columns` keys** are the stored field names, e.g. `timestamp_iso8601_utc`,
+`timestamp_iso8601_local`, `timestamp_unix_ns`, `user`, `uid`, `tty`,
+`session_id`, `shell`, `shell_version`, `pwd`, `command`, `command_seq`,
+`exit_code`, `duration_ms`, `source_ip`, `source_port`, `source_hostname`,
+`login_ip`, `ssh_connection`, `remote`, `origin`, `hostname`, `pid`, `ppid`,
+`machine_id`, `boot_id`, `effective_uid`, `effective_username`, `sudo_user`,
+`kind`, `method`, `duration_secs`, `login_timestamp_unix_ns`, … (see schema).
+Custom header = key upper-cased; unknown/empty keys render blank.
+
+**Notes:** non-table `json`/`jsonl` output is unchanged; `(no rows)` printed
+when empty; Unicode-aware padding; combine `--table` with `--format` (table
+wins). `ls -l`-style also via `--ls`.
+
 `--since/--until` accept ISO-8601 (`2024-05-01T12:34:56Z`) or relative
 (`1h`,`24h`,`7d`,`30m`,`now`).
 
@@ -125,7 +179,7 @@ sqlite3 /var/lib/histd/histd.db \
 histd daemon
 histd emit-command ...        # used by hooks; never fails the shell
 histd emit-shell-session start|end ...
-histd query commands|logins|sessions [filters] [--format json|jsonl]
+histd query commands|logins|sessions [filters] [--format json|jsonl|table] [--table] [--columns a,b,c]
 histd stats
 histd install
 histd doctor

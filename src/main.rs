@@ -22,6 +22,7 @@ mod nss;
 mod query;
 mod spool;
 mod storage;
+mod table;
 mod timefmt;
 mod transport;
 mod wtmp;
@@ -153,9 +154,15 @@ enum Commands {
         limit: u32,
         #[arg(long, default_value_t = 0)]
         offset: u32,
-        /// Output format: `json` (default) | `jsonl`.
+        /// Output format: `json` (default) | `jsonl` | `table`.
         #[arg(long, default_value = "json")]
         format: String,
+        /// Shorthand for `--format table`. Render `ls -l`-style aligned table.
+        #[arg(long, alias = "ls", alias = "table-format", default_value_t = false)]
+        table: bool,
+        /// Comma-separated columns for `--format table` (default: kind-appropriate).
+        #[arg(long)]
+        columns: Option<String>,
     },
 
     /// Aggregate statistics.
@@ -278,7 +285,16 @@ fn main() {
             limit,
             offset,
             format,
+            table,
+            columns,
         } => {
+            let effective_format = if table { "table".to_string() } else { format };
+            let columns_vec: Option<Vec<String>> = columns.map(|c| {
+                c.split(',')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            });
             let filter = Filter {
                 user,
                 uid,
@@ -298,7 +314,13 @@ fn main() {
                 limit: Some(limit),
                 offset: Some(offset),
             };
-            match query_command(&cfg, &kind, &filter, &format) {
+            match query_command(
+                &cfg,
+                &kind,
+                &filter,
+                &effective_format,
+                columns_vec.as_deref(),
+            ) {
                 Ok(()) => 0,
                 Err(e) => {
                     eprintln!("query error: {e}");
@@ -378,7 +400,13 @@ fn main() {
     std::process::exit(code);
 }
 
-fn query_command(cfg: &Config, kind: &str, filter: &Filter, format: &str) -> std::io::Result<()> {
+fn query_command(
+    cfg: &Config,
+    kind: &str,
+    filter: &Filter,
+    format: &str,
+    columns: Option<&[String]>,
+) -> std::io::Result<()> {
     let s = open_storage(cfg)?;
     let rows = match kind {
         "commands" | "command" => query::query_commands(&s, filter).map_err(io_err)?,
@@ -394,6 +422,9 @@ fn query_command(cfg: &Config, kind: &str, filter: &Filter, format: &str) -> std
             for r in &rows {
                 println!("{}", serde_json::to_string(r).unwrap());
             }
+        }
+        "table" | "ls" | "table-format" => {
+            print!("{}", table::render(kind, &rows, columns));
         }
         _ => {
             println!("{}", serde_json::to_string_pretty(&rows).unwrap());

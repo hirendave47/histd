@@ -124,7 +124,9 @@ pub fn install(opts: &InstallOpts) -> std::io::Result<()> {
     println!("  sudo groupadd -f histd");
     println!("  sudo systemctl daemon-reload");
     println!("  sudo systemctl enable --now auditd 2>/dev/null || true");
-    println!("  sudo augenrules --load 2>/dev/null || sudo auditctl -R /etc/audit/rules.d/histd.rules");
+    println!(
+        "  sudo augenrules --load 2>/dev/null || sudo auditctl -R /etc/audit/rules.d/histd.rules"
+    );
     println!("  sudo systemctl enable --now histd");
     println!("  # start a new login shell (or `. /etc/profile.d/histd.sh`) to load hooks");
     println!();
