@@ -553,7 +553,7 @@ impl AuditLogTailer {
 mod tests {
     use super::*;
 
-    const SYSCALL: &str = r#"type=SYSCALL msg=audit(1714566896.789:12345): arch=c000003e syscall=59 success=yes exit=0 a0=1 a1=2 a2=3 a3=4 items=2 ppid=1000 pid=1001 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts0 ses=3 comm="bash" exe="/usr/bin/bash" key="usagewatch_exec""#;
+    const SYSCALL: &str = r#"type=SYSCALL msg=audit(1714566896.789:12345): arch=c000003e syscall=59 success=yes exit=0 a0=1 a1=2 a2=3 a3=4 items=2 ppid=1000 pid=1001 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts0 ses=3 comm="bash" exe="/usr/bin/bash" key="histd_exec""#;
 
     #[test]
     fn parse_syscall_line() {
@@ -568,7 +568,7 @@ mod tests {
         assert_eq!(rec.field("tty"), Some("pts0"));
         assert_eq!(rec.field("comm"), Some("bash"));
         assert_eq!(rec.field("exe"), Some("/usr/bin/bash"));
-        assert_eq!(rec.field("key"), Some("usagewatch_exec"));
+        assert_eq!(rec.field("key"), Some("histd_exec"));
         assert!(is_exec_syscall(&rec));
     }
 
@@ -588,7 +588,7 @@ mod tests {
     #[test]
     fn reassemble_full_event() {
         let mut r = AuditReassembler::new();
-        let s = parse_line(r#"type=SYSCALL msg=audit(1714566896.789000:1): arch=c000003e syscall=59 success=yes exit=0 ppid=1000 pid=1001 auid=1000 uid=1000 gid=1000 euid=1000 egid=1000 tty=pts0 ses=3 comm="ls" exe="/usr/bin/ls" key="usagewatch_exec""#).unwrap();
+        let s = parse_line(r#"type=SYSCALL msg=audit(1714566896.789000:1): arch=c000003e syscall=59 success=yes exit=0 ppid=1000 pid=1001 auid=1000 uid=1000 gid=1000 euid=1000 egid=1000 tty=pts0 ses=3 comm="ls" exe="/usr/bin/ls" key="histd_exec""#).unwrap();
         let e = parse_line(r#"type=EXECVE msg=audit(1714566896.789:1): argc=2 a0="ls" a1="-la""#)
             .unwrap();
         let c = parse_line(r#"type=CWD msg=audit(1714566896.789:1): cwd="/home/alice""#).unwrap();

@@ -1,5 +1,5 @@
-# usagewatch - Linux x86_64. Multi-stage.
-# Build:  docker build -t usagewatch .
+# histd - Linux x86_64. Multi-stage.
+# Build:  docker build -t histd .
 # Runtime targets RHEL9-style / Ubuntu24; this image is for building/testing.
 
 FROM docker.io/library/rust:1-bookworm AS builder
@@ -12,14 +12,14 @@ FROM docker.io/library/ubuntu:24.04 AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates libsqlite3-0 auditd sqlite3 \
     && rm -rf /var/lib/apt/lists/* \
-    && groupadd -f usagewatch \
-    && mkdir -p /var/lib/usagewatch/spool /var/log/usagewatch /run/usagewatch /etc/usagewatch \
-    && chmod 1777 /var/lib/usagewatch/spool
-COPY --from=builder /src/target/x86_64-unknown-linux-gnu/release/usagewatch /usr/local/bin/usagewatch
-COPY shell /usr/local/share/usagewatch
-COPY systemd/usagewatch.service /etc/systemd/system/usagewatch.service
-COPY packaging/audit/usagewatch.rules /etc/audit/rules.d/usagewatch.rules
-COPY shell/usagewatch.profile.d.sh /etc/profile.d/usagewatch.sh
-ENV USAGEWATCH_CONFIG=/etc/usagewatch/usagewatch.toml
-ENTRYPOINT ["/usr/local/bin/usagewatch"]
+    && groupadd -f histd \
+    && mkdir -p /var/lib/histd/spool /var/log/histd /run/histd /etc/histd \
+    && chmod 1777 /var/lib/histd/spool
+COPY --from=builder /src/target/x86_64-unknown-linux-gnu/release/histd /usr/local/bin/histd
+COPY shell /usr/local/share/histd
+COPY systemd/histd.service /etc/systemd/system/histd.service
+COPY packaging/audit/histd.rules /etc/audit/rules.d/histd.rules
+COPY shell/histd.profile.d.sh /etc/profile.d/histd.sh
+ENV HISTD_CONFIG=/etc/histd/histd.toml
+ENTRYPOINT ["/usr/local/bin/histd"]
 CMD ["daemon"]

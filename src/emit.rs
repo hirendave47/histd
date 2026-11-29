@@ -1,4 +1,4 @@
-//! `usagewatch emit-command` — invoked by shell hooks (as the user) after each
+//! `histd emit-command` — invoked by shell hooks (as the user) after each
 //! command. Builds a complete `CommandEvent`, then sends it to the daemon over
 //! the Unix socket; if that fails, appends to the spool. Never prints noise and
 //! never fails the user's shell (callers add `2>/dev/null || true`).

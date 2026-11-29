@@ -1,11 +1,11 @@
-//! usagewatch — Linux x86_64 usage-auditing service.
+//! histd — Linux x86_64 usage-auditing service.
 //!
 //! Runs as a systemd service; records every login (source IP, tty, timestamps)
 //! and every shell command (timestamp, user, tty, session, source IP, pwd, exit
 //! code, duration, …) into durable, queryable storage. Commands are captured
 //! non-bypassably at the kernel level (auditd) AND augmented by shell hooks.
 //!
-//! Retrieval: `usagewatch query commands|logins|sessions …`, `usagewatch stats`.
+//! Retrieval: `histd query commands|logins|sessions …`, `histd stats`.
 
 #![allow(dead_code)]
 
@@ -31,10 +31,10 @@ use emit::EmitArgs;
 use query::Filter;
 
 #[derive(Parser)]
-#[command(name = "usagewatch", version, about, long_about = None)]
+#[command(name = "histd", version, about, long_about = None)]
 struct Cli {
-    /// Path to config file (TOML). Default /etc/usagewatch/usagewatch.toml
-    #[arg(long, global = true, env = "USAGEWATCH_CONFIG", default_value = config::DEFAULT_CONFIG)]
+    /// Path to config file (TOML). Default /etc/histd/histd.toml
+    #[arg(long, global = true, env = "HISTD_CONFIG", default_value = config::DEFAULT_CONFIG)]
     config: PathBuf,
 
     #[command(subcommand)]
@@ -81,7 +81,7 @@ enum Commands {
         #[arg(
             long = "spool-dir",
             alias = "spool_dir",
-            default_value = "/var/lib/usagewatch/spool"
+            default_value = "/var/lib/histd/spool"
         )]
         spool_dir: String,
     },
@@ -107,7 +107,7 @@ enum Commands {
         #[arg(
             long = "spool-dir",
             alias = "spool_dir",
-            default_value = "/var/lib/usagewatch/spool"
+            default_value = "/var/lib/histd/spool"
         )]
         spool_dir: String,
         #[arg(long = "command-count", alias = "command_count")]
@@ -518,7 +518,7 @@ fn parse_when(s: &str) -> Option<i64> {
 }
 
 fn doctor(cfg: &Config) {
-    println!("usagewatch doctor");
+    println!("histd doctor");
     println!("  socket      : {}", cfg.socket_path.display());
     println!("  db          : {}", cfg.db_path.display());
     println!("  jsonl       : {}", cfg.jsonl_archive.display());
@@ -565,8 +565,8 @@ fn doctor(cfg: &Config) {
     if let Ok(out) = std::process::Command::new("auditctl").arg("-l").output() {
         let txt = String::from_utf8_lossy(&out.stdout);
         println!(
-            "  auditctl rules mentioning usagewatch: {}",
-            txt.lines().filter(|l| l.contains("usagewatch")).count()
+            "  auditctl rules mentioning histd: {}",
+            txt.lines().filter(|l| l.contains("histd")).count()
         );
     } else {
         println!("  auditctl not available");

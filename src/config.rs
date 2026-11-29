@@ -1,12 +1,12 @@
 //! Configuration. Sensible defaults for RHEL 9 + Ubuntu 24.04; everything
-//! overridable via a TOML file (`/etc/usagewatch/usagewatch.toml`) and/or env.
+//! overridable via a TOML file (`/etc/histd/histd.toml`) and/or env.
 
 use std::path::PathBuf;
 
-pub const DEFAULT_DATA_DIR: &str = "/var/lib/usagewatch";
-pub const DEFAULT_LOG_DIR: &str = "/var/log/usagewatch";
-pub const DEFAULT_SOCKET: &str = "/run/usagewatch/usagewatch.sock";
-pub const DEFAULT_CONFIG: &str = "/etc/usagewatch/usagewatch.toml";
+pub const DEFAULT_DATA_DIR: &str = "/var/lib/histd";
+pub const DEFAULT_LOG_DIR: &str = "/var/log/histd";
+pub const DEFAULT_SOCKET: &str = "/run/histd/histd.sock";
+pub const DEFAULT_CONFIG: &str = "/etc/histd/histd.toml";
 
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -43,7 +43,7 @@ pub struct Config {
     /// VACUUM / incremental optimize on shutdown.
     pub optimize_on_shutdown: bool,
 
-    /// socket group to chown (e.g. `usagewatch`). None => leave root.
+    /// socket group to chown (e.g. `histd`). None => leave root.
     pub socket_group: Option<String>,
 }
 
@@ -53,7 +53,7 @@ impl Default for Config {
         let log_dir = PathBuf::from(DEFAULT_LOG_DIR);
         Config {
             spool_dir: data_dir.join("spool"),
-            db_path: data_dir.join("usagewatch.db"),
+            db_path: data_dir.join("histd.db"),
             jsonl_archive: log_dir.join("events.jsonl"),
             socket_path: PathBuf::from(DEFAULT_SOCKET),
             data_dir,
@@ -70,7 +70,7 @@ impl Default for Config {
             fsync_archive: true,
             sqlite_synchronous: "FULL".to_string(),
             optimize_on_shutdown: true,
-            socket_group: Some("usagewatch".to_string()),
+            socket_group: Some("histd".to_string()),
         }
     }
 }
@@ -136,24 +136,24 @@ impl Config {
     }
 
     fn apply_env(&mut self) {
-        if let Ok(v) = std::env::var("USAGEWATCH_DATA_DIR") {
+        if let Ok(v) = std::env::var("HISTD_DATA_DIR") {
             self.data_dir = PathBuf::from(v);
-            self.db_path = self.data_dir.join("usagewatch.db");
+            self.db_path = self.data_dir.join("histd.db");
             self.spool_dir = self.data_dir.join("spool");
         }
-        if let Ok(v) = std::env::var("USAGEWATCH_LOG_DIR") {
+        if let Ok(v) = std::env::var("HISTD_LOG_DIR") {
             self.log_dir = PathBuf::from(&v);
             self.jsonl_archive = self.log_dir.join("events.jsonl");
         }
-        if let Ok(v) = std::env::var("USAGEWATCH_SOCKET") {
+        if let Ok(v) = std::env::var("HISTD_SOCKET") {
             self.socket_path = PathBuf::from(v);
         }
-        if let Ok(v) = std::env::var("USAGEWATCH_RETENTION_DAYS") {
+        if let Ok(v) = std::env::var("HISTD_RETENTION_DAYS") {
             if let Ok(d) = v.parse() {
                 self.retention_days = d;
             }
         }
-        if let Ok(v) = std::env::var("USAGEWATCH_AUDITD_LOG") {
+        if let Ok(v) = std::env::var("HISTD_AUDITD_LOG") {
             self.auditd_log_path = PathBuf::from(v);
         }
     }

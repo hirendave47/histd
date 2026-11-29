@@ -1,4 +1,4 @@
-# usagewatch — Design
+# histd — Design
 
 ## Goals
 1. **Complete** usage capture on RHEL 9 + Ubuntu 24.04 (x86_64): every login +
@@ -15,7 +15,7 @@ and **hookable** (`PROMPT_COMMAND`, `DEBUG`, `set +H`, `env -i`, `--noprofile`,
 alternate shells). So:
 
 ### Layer 1 — kernel `auditd` (primary, non-bypassable)
-`auditd` + rules `-a always,exit -S execve -S execveat -k usagewatch_exec`
+`auditd` + rules `-a always,exit -S execve -S execveat -k histd_exec`
 (b64+b32). We tail `/var/log/audit/audit.log`, reassemble event groups by
 `serial`, emit `CommandEvent{origin=auditd}`. Captures, **kernel-verified**:
 `uid`,`euid`,`auid`(login uid),`gid`,`egid`,`pid`,`ppid`,`tty`,`ses`,`comm`,
@@ -35,20 +35,20 @@ IP**. A non-root user can't hide execs; can't spoof `exe`/`auid`.
   user config. 
 - zsh: native `preexec`/`precmd` + `add-zsh-hook`, `zmodload zsh/datetime`.
 - POSIX sh: session-only (no per-command hook); commands still via auditd.
-Installed system-wide via `/etc/profile.d/usagewatch.sh` (+bashrc notes); safe
-no-op if binary missing; `USAGEWATCH_NO_HOOK=1` opt-out (auditd still records).
+Installed system-wide via `/etc/profile.d/histd.sh` (+bashrc notes); safe
+no-op if binary missing; `HISTD_NO_HOOK=1` opt-out (auditd still records).
 Hooks **send to daemon; never block user; never exit nonzero; `2>/dev/null||true`.**
 
 ### Sending
-`usagewatch emit-command` runs as the user. It builds `CommandEvent`
+`histd emit-command` runs as the user. It builds `CommandEvent`
 (uid via `getuid`, username via **NSS `getpwuid_r`**, `SUDO_*`, `SSH_*`, hostname,
 machine-id, boot-id, os-release, kernel, tty, session, shell, …). 
-Transport: **Unix stream socket** `/run/usagewatch/usagewatch.sock`,
+Transport: **Unix stream socket** `/run/histd/histd.sock`,
 **length-prefixed JSON**, server replies 1-byte ack; daemon reads **`SO_PEERCRED`**
 (`SOL_SOCKET`/`SO_PEERCRED`) → `peer_uid`/`peer_gid`/`peer_pid`, stores
 **`trusted_uid`** alongside self-reported. Socket `0666`; sender authenticated by `SO_PEERCRED`.
 **Spool fallback**: if socket send fails, append JSON line to
-`/var/lib/usagewatch/spool/<uid>.<pid>.jsonl` (O_APPEND, atomic line, `1777`
+`/var/lib/histd/spool/<uid>.<pid>.jsonl` (O_APPEND, atomic line, `1777`
 sticky dir); daemon **claims via atomic `rename`→`*.working`, processes,
 removes, recovers orphans**; + `replay_existing`. 
 

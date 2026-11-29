@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# usagewatch installer for RHEL 9 / Ubuntu 24.04 (x86_64 Linux).
+# histd installer for RHEL 9 / Ubuntu 24.04 (x86_64 Linux).
 set -euo pipefail
 
 PREFIX="${PREFIX:-/usr/local}"
@@ -9,10 +9,10 @@ LOCALSTATEDIR="${LOCALSTATEDIR:-/var}"
 need_root() { [ "$(id -u)" -eq 0 ] || { echo "run as root"; exit 1; }; }
 
 build() {
-  echo "==> building usagewatch (release, x86_64-unknown-linux-gnu)"
+  echo "==> building histd (release, x86_64-unknown-linux-gnu)"
   rustup target add x86_64-unknown-linux-gnu >/dev/null 2>&1 || true
   cargo build --release --target x86_64-unknown-linux-gnu
-  BIN=target/x86_64-unknown-linux-gnu/release/usagewatch
+  BIN=target/x86_64-unknown-linux-gnu/release/histd
 }
 
 install_deps() {
@@ -31,12 +31,12 @@ main() {
   build
 
   echo "==> installing binary to $PREFIX/bin"
-  install -Dm0755 "$BIN" "$PREFIX/bin/usagewatch"
+  install -Dm0755 "$BIN" "$PREFIX/bin/histd"
 
   echo "==> creating group + dirs"
-  getent group usagewatch >/dev/null || groupadd -f usagewatch || true
+  getent group histd >/dev/null || groupadd -f histd || true
 
-  "$PREFIX/bin/usagewatch" install \
+  "$PREFIX/bin/histd" install \
     --bin-prefix "$PREFIX/bin" \
     --sysconfdir "$SYSCONFDIR" \
     --localstatedir "$LOCALSTATEDIR"
@@ -45,12 +45,12 @@ main() {
   systemctl daemon-reload || true
   systemctl enable --now auditd || true
   if command -v augenrules >/dev/null 2>&1; then augenrules --load || true; fi
-  systemctl enable --now usagewatch || true
+  systemctl enable --now histd || true
 
   echo "==> running doctor"
-  "$PREFIX/bin/usagewatch" doctor || true
+  "$PREFIX/bin/histd" doctor || true
 
-  echo "done. Start a new login shell, or: . /etc/profile.d/usagewatch.sh"
+  echo "done. Start a new login shell, or: . /etc/profile.d/histd.sh"
 }
 
 main "$@"

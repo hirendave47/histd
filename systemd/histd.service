@@ -1,12 +1,12 @@
 [Unit]
-Description=usagewatch - full Linux usage auditing (logins + shell commands)
-Documentation=file:/usr/share/doc/usagewatch/README.md
+Description=histd - full Linux usage auditing (logins + shell commands)
+Documentation=file:/usr/share/doc/histd/README.md
 After=local-fs.target systemd-journald.service auditd.service
 Wants=auditd.service
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/usagewatch daemon
+ExecStart=/usr/local/bin/histd daemon
 ExecReload=/bin/kill -HUP $MAINPID
 Restart=always
 RestartSec=1
@@ -14,22 +14,22 @@ StartLimitIntervalSec=0
 
 # run as root (read /var/log/wtmp,/btmp, /var/log/audit; serve socket); hardened.
 User=root
-Group=usagewatch
+Group=histd
 UMask=0077
 
 # state
-StateDirectory=usagewatch
-LogsDirectory=usagewatch
-RuntimeDirectory=usagewatch
+StateDirectory=histd
+LogsDirectory=histd
+RuntimeDirectory=histd
 RuntimeDirectoryMode=0755
-ConfigurationDirectory=usagewatch
+ConfigurationDirectory=histd
 
 # hardening (RHEL9 + Ubuntu24 systemd)
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
 ProtectHome=read-only
-ReadWritePaths=/var/lib/usagewatch /var/log/usagewatch /run/usagewatch
+ReadWritePaths=/var/lib/histd /var/log/histd /run/histd
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true

@@ -212,7 +212,7 @@ pub fn query_sessions(storage: &Storage, f: &Filter) -> rusqlite::Result<Vec<ser
     select_json(storage, &sql, vals)
 }
 
-/// Simple aggregate counts for `usagewatch stats`.
+/// Simple aggregate counts for `histd stats`.
 pub fn stats(storage: &Storage) -> rusqlite::Result<serde_json::Value> {
     let count =
         |sql: &str| -> rusqlite::Result<i64> { storage.conn().query_row(sql, [], |r| r.get(0)) };

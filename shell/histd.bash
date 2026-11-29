@@ -1,20 +1,20 @@
-# usagewatch - bash integration
-# Source from /etc/profile.d/usagewatch.sh or ~/.bashrc
+# histd - bash integration
+# Source from /etc/profile.d/histd.sh or ~/.bashrc
 #
 # Records every interactive command (raw line + exit code + duration + context)
-# to the usagewatch daemon. This is *augmentation*; kernel auditd is the
+# to the histd daemon. This is *augmentation*; kernel auditd is the
 # non-bypassable source. Safe to source multiple times.
 
 # Only for interactive bash.
 case $- in *i*) ;; *) return 0 2>/dev/null || exit 0 ;; esac
 
 # avoid double-loading
-if [ "${__USAGEWATCH_LOADED:-0}" = "1" ]; then return 0 2>/dev/null || :; fi
-__USAGEWATCH_LOADED=1
+if [ "${__HISTD_LOADED:-0}" = "1" ]; then return 0 2>/dev/null || :; fi
+__HISTD_LOADED=1
 
-__UW_BIN="${USAGEWATCH_BIN:-usagewatch}"
-__UW_SOCKET="${USAGEWATCH_SOCKET:-/run/usagewatch/usagewatch.sock}"
-__UW_SPOOL="${USAGEWATCH_SPOOL:-/var/lib/usagewatch/spool}"
+__UW_BIN="${HISTD_BIN:-histd}"
+__UW_SOCKET="${HISTD_SOCKET:-/run/histd/histd.sock}"
+__UW_SPOOL="${HISTD_SPOOL:-/var/lib/histd/spool}"
 
 # stable per-shell session id
 if [ -z "${__UW_SESSION_ID:-}" ]; then

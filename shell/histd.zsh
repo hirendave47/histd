@@ -1,13 +1,13 @@
-# usagewatch - zsh integration
+# histd - zsh integration
 # Source from /etc/zsh/zshrc or ~/.zshrc
 # Native preexec/precmd hooks. Augmentation; kernel auditd is primary.
 
-if [[ "${__USAGEWATCH_LOADED:-0}" == "1" ]]; then return 0; fi
-__USAGEWATCH_LOADED=1
+if [[ "${__HISTD_LOADED:-0}" == "1" ]]; then return 0; fi
+__HISTD_LOADED=1
 
-__UW_BIN="${USAGEWATCH_BIN:-usagewatch}"
-__UW_SOCKET="${USAGEWATCH_SOCKET:-/run/usagewatch/usagewatch.sock}"
-__UW_SPOOL="${USAGEWATCH_SPOOL:-/var/lib/usagewatch/spool}"
+__UW_BIN="${HISTD_BIN:-histd}"
+__UW_SOCKET="${HISTD_SOCKET:-/run/histd/histd.sock}"
+__UW_SPOOL="${HISTD_SPOOL:-/var/lib/histd/spool}"
 
 zmodload zsh/datetime 2>/dev/null
 if [[ -z "${__UW_SESSION_ID:-}" ]]; then

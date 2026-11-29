@@ -1,4 +1,4 @@
-//! The `usagewatch daemon` service. Single-writer design for SQLite safety:
+//! The `histd daemon` service. Single-writer design for SQLite safety:
 //!
 //!   producers (socket listener, spool drainer, wtmp/btmp watcher, auditd
 //!   tailer) --(mpsc)--> single writer thread owning the `Storage`.
@@ -80,7 +80,7 @@ pub fn run(cfg: Config) -> std::io::Result<()> {
     spawn_retention_thread(cfg.clone(), tx.clone());
 
     log_line(&format!(
-        "usagewatch daemon started; socket={} db={} wtmp={} auditd={}",
+        "histd daemon started; socket={} db={} wtmp={} auditd={}",
         cfg.socket_path.display(),
         cfg.db_path.display(),
         cfg.wtmp_path.display(),
@@ -493,7 +493,7 @@ fn chown_socket(cfg: &Config) {
 
 fn log_line(msg: &str) {
     let ts = timefmt::iso8601_utc(timefmt::unix_ns_now());
-    eprintln!("{ts} usagewatch: {msg}");
+    eprintln!("{ts} histd: {msg}");
 }
 
 fn truncate(s: &str, n: usize) -> String {
